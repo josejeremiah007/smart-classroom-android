@@ -19,11 +19,26 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Build APK
-        run: gradle :app:assembleDebug
+      - name: Install Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.2'
 
-      - name: Save APK
+      - name: Extract Android project
+        run: |
+          mkdir project
+          unzip -q Smart_Classroom_Phone_Cloud_Build.zip -d project
+
+      - name: Build Android APK
+        run: |
+          PROJECT_DIR=$(dirname "$(find project -name settings.gradle -type f -print -quit)")
+          cd "$PROJECT_DIR"
+          gradle :app:assembleDebug
+          mkdir -p "$GITHUB_WORKSPACE/output"
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/output/"
+
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Smart-Classroom-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: output/app-debug.apk
