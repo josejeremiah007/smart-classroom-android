@@ -1,6 +1,8 @@
 name: Build Smart Classroom APK
 
-on: [push, workflow_dispatch]
+on:
+  push:
+  workflow_dispatch:
 
 jobs:
   build:
@@ -10,7 +12,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Java 17
+      - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -21,32 +23,27 @@ jobs:
         with:
           gradle-version: '8.2'
 
-      - name: Check project ZIP
-        run: test -f Smart_Classroom_Phone_Cloud_Build.zip
-
-      - name: Extract Android project
+      - name: Extract project
         run: |
-          mkdir project
           unzip -q Smart_Classroom_Phone_Cloud_Build.zip -d project
 
-      - name: Find Android project
+      - name: Locate project
         run: |
-          SETTINGS=$(find project -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit)
+          SETTINGS=$(find project -type f \( -name settings.gradle -o -name settings.gradle.kts \) | head -n 1)
           if [ -z "$SETTINGS" ]; then
-            echo "Android project settings file not found"
+            echo "ERROR: settings.gradle not found"
             exit 1
           fi
           echo "PROJECT_DIR=$(dirname "$SETTINGS")" >> "$GITHUB_ENV"
 
-      - name: Build APK
+      - name: Build Android APK
         run: |
           cd "$PROJECT_DIR"
           gradle :app:assembleDebug
-          mkdir -p "$GITHUB_WORKSPACE/output"
-          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/output/"
+          test -f app/build/outputs/apk/debug/app-debug.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Smart-Classroom-APK
-          path: output/app-debug.apk
+          name: Smart-Classroom-debug-APK
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
