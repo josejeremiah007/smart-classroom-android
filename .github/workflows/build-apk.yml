@@ -28,7 +28,7 @@ jobs:
 
       - name: Check and extract project
         run: |
-          ZIP_FILE="Smart_Classroom_Phone_Cloud_Build(1).zip"
+          ZIP_FILE="Smart_Classroom_Phone_Cloud_Build.zip"
 
           if [ ! -f "$ZIP_FILE" ]; then
             echo "ERROR: Project ZIP not found!"
