@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#173b78">
+<title>Smart Classroom</title>
+<style>
+:root{--navy:#173b78;--blue:#2864c5;--bg:#eef2f8;--ink:#172033;--line:#d8dfeb}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Arial,sans-serif;background:var(--bg);color:var(--ink)}
+button,select,input{font:inherit}button{border:0;border-radius:9px;padding:9px 11px;background:#e9eef8;color:#18335f;font-weight:600;white-space:nowrap}button:active{transform:scale(.97)}button.active{background:var(--navy);color:white}
+header{position:sticky;top:0;z-index:20;background:var(--navy);color:white;padding:9px 10px;display:flex;align-items:center;gap:8px}.brand{font-weight:800;font-size:17px}.small{font-size:11px;opacity:.85}
+#lessonName{min-width:70px;width:30%;padding:7px;border-radius:7px;border:1px solid #ffffff66}
+.toolbar,.panel{position:sticky;z-index:19;background:white;padding:7px;display:flex;gap:6px;overflow-x:auto;border-bottom:1px solid var(--line)}.toolbar{top:45px}.panel{top:94px;z-index:18;align-items:center}.panel label{font-size:12px;white-space:nowrap}.panel input[type=color]{width:34px;height:32px;border:0;padding:0;background:none}.panel input[type=range]{width:75px}.panel select{padding:7px;border:1px solid var(--line);border-radius:7px}
+#workspace{height:calc(100dvh - 205px);min-height:350px;overflow:auto;padding:12px 8px 70px;touch-action:pan-y}
+.sheet{position:relative;background:white;margin:0 auto 14px;width:min(100%,850px);height:850px;box-shadow:0 2px 12px #17203320;overflow:hidden;touch-action:pan-y}
+.sheet.lined{background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 31px,#dce6f5 32px)}
+.sheet.graph{background-image:linear-gradient(#e2e9f4 1px,transparent 1px),linear-gradient(90deg,#e2e9f4 1px,transparent 1px);background-size:24px 24px}
+.sheet.dark{background:#202936}
+.board,.overlay{position:absolute;inset:0;width:100%;height:100%;touch-action:none}.overlay{pointer-events:none}
+.object{position:absolute;min-width:40px;min-height:25px;padding:5px;border:1px dashed transparent;user-select:none;touch-action:none;z-index:3;white-space:pre-wrap;overflow-wrap:anywhere}
+.object.selected{border:1px dashed #2864c5;outline:1px solid #8bb4ff}.object img{max-width:220px;max-height:180px;display:block}.object .oh{position:absolute;width:12px;height:12px;background:#fff;border:2px solid #2864c5;border-radius:50%;z-index:8;touch-action:none}.object .oh.nw{left:-7px;top:-7px;cursor:nwse-resize}.object .oh.ne{right:-7px;top:-7px;cursor:nesw-resize}.object .oh.sw{left:-7px;bottom:-7px;cursor:nesw-resize}.object .oh.se{right:-7px;bottom:-7px;cursor:nwse-resize}.object .oh.n{left:calc(50% - 6px);top:-7px;cursor:ns-resize}.object .oh.s{left:calc(50% - 6px);bottom:-7px;cursor:ns-resize}.object .oh.e{right:-7px;top:calc(50% - 6px);cursor:ew-resize}.object .oh.w{left:-7px;top:calc(50% - 6px);cursor:ew-resize}.object .rotate-handle{position:absolute;left:calc(50% - 7px);top:-29px;width:14px;height:14px;border-radius:50%;background:#2864c5;border:2px solid white;z-index:9;touch-action:none;cursor:grab}.object .oh,.object .rotate-handle{display:none}.object.selected .oh,.object.selected .rotate-handle{display:block}
+#status{position:fixed;bottom:0;left:0;right:0;background:#173b78;color:white;padding:8px 11px;font-size:12px;z-index:25;display:flex;justify-content:space-between;gap:10px}
+#modal{display:none;position:fixed;inset:0;background:#0008;z-index:50;align-items:center;justify-content:center;padding:20px}.dialog{background:white;border-radius:14px;padding:18px;width:min(100%,360px)}.dialog h3{margin-top:0}.hidden{display:none!important}
+
+.hub{position:fixed;inset:0;z-index:60;background:#07152bd9;display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto}.hub.hidden{display:none}.hub-card{background:#fff;color:#172033;width:min(100%,520px);max-height:90vh;overflow:auto;border-radius:17px;padding:17px;box-shadow:0 12px 40px #0005}.hub-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.hub-head h2{font-size:19px;margin:0}.hub-note,.hub-foot{font-size:12px;color:#526078;line-height:1.5}.hub-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.hub-link{display:flex;flex-direction:column;gap:6px;text-decoration:none;background:#edf3fc;border:1px solid #d7e2f3;border-radius:12px;padding:13px;color:#173b78;font-weight:700;min-height:82px}.hub-link.chatgpt{background:#e8f5ee;border-color:#b8dfc8;color:#12613b}.hub-link small{font-size:11px;font-weight:400;color:#526078}.ai-status{background:#fff4dc;border:1px solid #f0d69c;border-radius:10px;padding:12px;font-size:13px;line-height:1.5;margin:14px 0}.ai-status span{font-size:12px}.hub-action{width:100%;padding:12px;margin-top:5px}
+
+
+.object[data-locked="true"]{outline:1px solid #b7791f!important;cursor:not-allowed}
+.measure-tool{position:absolute;z-index:12;left:35px;top:100px;touch-action:none;user-select:none;box-shadow:0 2px 8px #0003}
+.ruler-tool{width:260px;height:42px;border:1px solid #9b7628;border-radius:4px;background:repeating-linear-gradient(90deg,#fff4bd 0,#fff4bd 9px,#8c6d26 10px,#fff4bd 11px);color:#513d0d;font-size:10px;padding-top:22px;text-align:center}
+.protractor-tool{width:180px;height:95px;border:2px solid #2864c5;border-bottom:0;border-radius:100px 100px 0 0;background:repeating-conic-gradient(from 270deg at 50% 100%,#2864c5 0deg 1deg,transparent 1deg 10deg),#dceaffaa;opacity:.94;color:#173b78;text-align:center;padding-top:12px}
+body.present header,body.present #tools,body.present .panel,body.present #status{display:none!important}body.present #workspace{height:100dvh;padding:0;background:#111}body.present .sheet{width:min(100%,1100px);height:100dvh;margin:0 auto;box-shadow:none}
+.extra-dialog{position:fixed;inset:0;background:#0009;z-index:80;display:flex;align-items:center;justify-content:center;padding:16px}.extra-card{background:white;color:#172033;border-radius:14px;padding:18px;width:min(100%,420px);max-height:85vh;overflow:auto}.extra-card input,.extra-card select{max-width:100%;padding:8px;border:1px solid #ccd5e3;border-radius:7px}.extra-card button{margin:4px}.extra-card canvas{width:100%;background:#f7f9fc;border:1px solid #ccd5e3;border-radius:8px}
+
+@media(max-width:500px){.brand{font-size:15px}#workspace{height:calc(100dvh - 220px)}.sheet{height:760px}}
+</style>
+</head>
+<body>
+<header><div><div class="brand">Smart Classroom</div><div class="small">Interactive teaching workspace</div></div><input id="lessonName" value="My Lesson" aria-label="Lesson name"><button id="saveBtn">Save</button><button id="loadBtn">Open</button></header>
+<nav class="toolbar" id="tools">
+<button class="active" data-tool="pen">✏️ Pen</button><button data-tool="pencil">Pencil</button><button data-tool="marker">Marker</button><button data-tool="highlighter">Highlighter</button><button data-tool="line">Line</button><button data-tool="rectangle">Rectangle</button><button data-tool="circle">Circle</button><button data-tool="triangle">Triangle</button><button data-tool="text">Text</button><button data-tool="select">Select</button><button data-tool="lasso">Lasso eraser</button><button data-tool="eraser">Eraser</button><button id="learningHubBtn">🌐 Learning Hub</button><button id="aiAssistantBtn">🤖 AI Assistant</button>
+</nav>
+<section class="panel">
+<label>Colour <input type="color" id="colour" value="#172033"></label><label>Size <input type="range" id="size" min="1" max="30" value="3"></label>
+<label>Style <select id="lineStyle"><option value="solid">Solid</option><option value="dashed">Dashed</option><option value="dotted">Dotted</option></select></label>
+<button id="undo">↶ Undo</button><button id="redo">↷ Redo</button><button id="addPage">＋ Page</button><button id="pageBg">Page: Plain</button>
+</section>
+<section class="panel">
+<button id="addText">＋ Text</button><button id="addImage">🖼 Picture</button><button id="record">🎙 Record</button><button id="stopRecord">■ Stop</button><button id="playRecord">▶ Play</button><button id="speak">🔊 Read text</button><button id="copyObject">Copy</button><button id="pasteObject">Paste</button><button id="duplicateObject">Duplicate</button><button id="rotateObject">↻ Rotate</button><button id="frontObject">Bring front</button><button id="backObject">Send back</button><button id="deleteSelected">Delete selected</button><button id="clearPage">Clear page</button>
+<button id="groupObjects">Group</button><button id="ungroupObjects">Ungroup</button><button id="lockObject">Lock / unlock</button><button id="rulerTool">📏 Ruler</button><button id="protractorTool">📐 Protractor</button><button id="quizTool">📝 Quick quiz</button><button id="physicsTool">⚛️ Projectile lab</button><button id="pageManager">Manage pages</button><button id="exportPage">Export PNG</button><button id="presentMode">▶ Present</button><button id="themeToggle">🌙 Dark mode</button>
+<input id="imageInput" type="file" accept="image/*" class="hidden">
+</section>
+<main id="workspace"><div class="sheet" data-page="1"><canvas class="board"></canvas><canvas class="overlay"></canvas></div></main>
+<div id="status"><span id="message">Ready. Choose a tool and draw.</span><span id="pageCount">Page 1</span></div>
+
+<section id="learningHub" class="hub hidden" aria-label="Learning websites">
+  <div class="hub-card">
+    <div class="hub-head"><h2>🌐 Learning Hub</h2><button id="closeHub">✕ Close</button></div>
+    <p class="hub-note">Open trusted learning and teaching resources. Internet access is required.</p>
+    <div class="hub-grid">
+      <a class="hub-link chatgpt" href="https://chatgpt.com/" target="_blank" rel="noopener">🤖 ChatGPT <small>Ask questions and get explanations</small></a>
+      <a class="hub-link" href="https://www.khanacademy.org/" target="_blank" rel="noopener">📘 Khan Academy <small>Lessons and practice</small></a>
+      <a class="hub-link" href="https://phet.colorado.edu/" target="_blank" rel="noopener">⚛️ PhET Simulations <small>Interactive science simulations</small></a>
+      <a class="hub-link" href="https://www.geogebra.org/" target="_blank" rel="noopener">📐 GeoGebra <small>Mathematics and graphing</small></a>
+      <a class="hub-link" href="https://www.google.com/" target="_blank" rel="noopener">🔎 Google Search <small>Find educational information</small></a>
+      <a class="hub-link" href="https://platform.openai.com/" target="_blank" rel="noopener">🛠️ OpenAI Platform <small>AI developer resources</small></a>
+    </div>
+    <p class="hub-foot">These are external websites. Sign-in or subscriptions may be required by some services.</p>
+  </div>
+</section>
+<section id="aiPanel" class="hub hidden" aria-label="AI assistant information">
+  <div class="hub-card">
+    <div class="hub-head"><h2>🤖 Smart Classroom AI</h2><button id="closeAI">✕ Close</button></div>
+    <p><strong>Your teaching assistant</strong></p>
+    <p>This section is prepared for an AI assistant that can help with Physics, Mathematics, lesson plans, quizzes, explanations and summaries.</p>
+    <div class="ai-status"><strong>Connection not configured yet</strong><br><span>To answer directly inside this app, Smart Classroom needs a secure server connection to an AI service.</span></div>
+    <button class="active hub-action" id="openChatGPT">Open ChatGPT</button>
+    <p class="hub-foot">For now, you can use ChatGPT through its official website. The built-in assistant will be connected in a later setup step.</p>
+  </div>
+</section>
+<div id="modal"><div class="dialog"><h3 id="dialogTitle">Confirm</h3><p id="dialogText">Continue?</p><button id="confirmYes" class="active">OK</button> <button id="confirmNo">Cancel</button></div></div>
+<script>
+(()=>{
+'use strict';
+const workspace=document.getElementById('workspace'),tools=[...document.querySelectorAll('[data-tool]')];
+let tool='pen',colour='#172033',width=3,lineStyle='solid',drawing=false,start=null,lassoPoints=[],undoStack=[],redoStack=[],mediaRecorder=null,audioChunks=[],lastAudio=null;
+const $=id=>document.getElementById(id);
+function say(t){$('message').textContent=t}
+function sheets(){return [...document.querySelectorAll('.sheet')]}
+function activeSheet(){let ss=sheets();return ss.find(s=>{let r=s.getBoundingClientRect();return r.top<=innerHeight/2&&r.bottom>=innerHeight/2})||ss[0]}
+function canvasOf(s){return s.querySelector('.board')}function overlayOf(s){return s.querySelector('.overlay')}
+function contextOf(c){return c.getContext('2d',{willReadFrequently:true})}
+function resizeCanvas(c){let r=c.parentElement.getBoundingClientRect(),old=document.createElement('canvas');old.width=c.width||1;old.height=c.height||1;if(c.width>1)contextOf(old).drawImage(c,0,0);c.width=Math.round(r.width*devicePixelRatio);c.height=Math.round(r.height*devicePixelRatio);let x=c.getContext('2d');x.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);if(old.width>1)x.drawImage(old,0,0,old.width,old.height,0,0,r.width,r.height)}
+function fit(s){resizeCanvas(canvasOf(s));resizeCanvas(overlayOf(s))}
+function resizeAll(){sheets().forEach(fit)}window.addEventListener('resize',resizeAll);
+function objectState(s){return [...s.querySelectorAll('.object')].map(o=>({kind:o.dataset.kind||'text',text:o.childNodes[0]?.textContent||o.innerText,src:o.querySelector('img')?.src||'',left:o.style.left,top:o.style.top,color:o.style.color,fontSize:o.style.fontSize,width:o.style.width,height:o.style.height,rotation:o.dataset.rotation||'0',group:o.dataset.group||'',locked:o.dataset.locked||'false'}))}
+function capture(s){return {page:s.dataset.page,canvas:canvasOf(s).toDataURL(),objects:objectState(s),bg:['lined','graph','dark'].find(c=>s.classList.contains(c))||'plain'}}
+function snapshot(s=activeSheet()){undoStack.push(capture(s));if(undoStack.length>30)undoStack.shift();redoStack=[]}
+function applyState(state){let s=sheets().find(x=>x.dataset.page===state.page);if(!s)return;let c=canvasOf(s),im=new Image();im.onload=()=>{let x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width/devicePixelRatio,c.height/devicePixelRatio);};im.src=state.canvas;s.querySelectorAll('.object').forEach(o=>o.remove());(state.objects||[]).forEach(o=>{let el=document.createElement('div');el.className='object';el.dataset.kind=o.kind;el.style.left=o.left;el.style.top=o.top;el.style.color=o.color||colour;el.style.fontSize=o.fontSize||'18px';el.style.width=o.width||'';el.style.height=o.height||'';el.dataset.rotation=o.rotation||'0';el.dataset.group=o.group||'';el.dataset.locked=o.locked||'false';el.style.transform='rotate('+el.dataset.rotation+'deg)';if(o.kind==='image'){let im=document.createElement('img');im.src=o.src;el.append(im)}else{el.contentEditable='true';el.textContent=o.text||''}makeMovable(el);selectObject(el);s.append(el)});s.classList.remove('lined','graph','dark');if(state.bg!=='plain')s.classList.add(state.bg)}
+function undo(){let e=undoStack.pop();if(!e)return say('Nothing to undo.');let s=sheets().find(x=>x.dataset.page===e.page);if(s)redoStack.push(capture(s));applyState(e);say('Undo completed.')}
+function redo(){let e=redoStack.pop();if(!e)return say('Nothing to redo.');let s=sheets().find(x=>x.dataset.page===e.page);if(s)undoStack.push(capture(s));applyState(e);say('Redo completed.')}
+function pos(e,s){let r=canvasOf(s).getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
+function setTool(t){tool=t;tools.forEach(b=>b.classList.toggle('active',b.dataset.tool===t));say('Tool: '+t)}
+tools.forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
+$('colour').oninput=e=>colour=e.target.value;$('size').oninput=e=>width=+e.target.value;$('lineStyle').onchange=e=>lineStyle=e.target.value;
+function style(x){x.strokeStyle=colour;x.fillStyle=colour;x.lineWidth=width;x.lineCap='round';x.lineJoin='round';x.setLineDash(lineStyle==='dashed'?[10,7]:lineStyle==='dotted'?[2,6]:[])}
+function drawShape(x,a,b,t){let dx=b.x-a.x,dy=b.y-a.y;x.beginPath();if(t==='line'){x.moveTo(a.x,a.y);x.lineTo(b.x,b.y)}else if(t==='rectangle'){x.rect(a.x,a.y,dx,dy)}else if(t==='circle'){x.ellipse(a.x,a.y,Math.abs(dx),Math.abs(dy),0,0,Math.PI*2)}else if(t==='triangle'){x.moveTo(a.x+dx/2,a.y);x.lineTo(a.x,a.y+dy);x.lineTo(b.x,a.y+dy);x.closePath()}x.stroke()}
+function clearOverlay(s){let c=overlayOf(s);contextOf(c).clearRect(0,0,c.width,c.height)}
+function showLasso(s){let x=contextOf(overlayOf(s));clearOverlay(s);if(lassoPoints.length<2)return;x.save();x.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);x.strokeStyle='#2864c5';x.lineWidth=2;x.setLineDash([6,5]);x.beginPath();x.moveTo(lassoPoints[0].x,lassoPoints[0].y);lassoPoints.slice(1).forEach(p=>x.lineTo(p.x,p.y));x.stroke();x.restore()}
+function erasePolygon(s,pts){
+  if(!s||!pts||pts.length<4)return false;
+  const c=canvasOf(s),x=contextOf(c),scale=devicePixelRatio||1,w=c.width,h=c.height;
+  const minCssX=Math.min(...pts.map(p=>p.x)),maxCssX=Math.max(...pts.map(p=>p.x));
+  const minCssY=Math.min(...pts.map(p=>p.y)),maxCssY=Math.max(...pts.map(p=>p.y));
+  const minX=Math.max(0,Math.floor(minCssX*scale)),maxX=Math.min(w-1,Math.ceil(maxCssX*scale));
+  const minY=Math.max(0,Math.floor(minCssY*scale)),maxY=Math.min(h-1,Math.ceil(maxCssY*scale));
+  if(maxX<minX||maxY<minY)return false;
+  const image=x.getImageData(minX,minY,maxX-minX+1,maxY-minY+1),data=image.data;
+  function inside(px,py){
+    let hit=false;
+    for(let i=0,j=pts.length-1;i<pts.length;j=i++){
+      const a=pts[i],b=pts[j];
+      if(((a.y>py)!==(b.y>py))&&(px<(b.x-a.x)*(py-a.y)/(b.y-a.y)+a.x))hit=!hit;
+    }
+    return hit;
+  }
+  const regionW=image.width;
+  for(let yy=0;yy<image.height;yy++){
+    const cssY=(minY+yy)/scale;
+    for(let xx=0;xx<image.width;xx++){
+      const cssX=(minX+xx)/scale;
+      if(inside(cssX,cssY))data[(yy*regionW+xx)*4+3]=0;
+    }
+  }
+  x.putImageData(image,minX,minY);
+  return true;
+}
+function pointerDown(e){let s=e.currentTarget.closest('.sheet'),p=pos(e,s);if(tool==='text'){let v=prompt('Enter your text:');if(v)snapshot(s),addTextObject(s,v,p.x,p.y);return}if(tool==='select'){selectAt(s,p);return}drawing=true;start=p;e.currentTarget.setPointerCapture(e.pointerId);if(tool==='lasso'){snapshot(s);lassoPoints=[p];showLasso(s);return}snapshot(s);let x=ctxOf(s);style(x);if(['pen','pencil','marker','highlighter','eraser'].includes(tool)){x.beginPath();x.moveTo(p.x,p.y);if(tool==='eraser'){x.globalCompositeOperation='destination-out';x.lineWidth=width*4}else{x.globalCompositeOperation='source-over';if(tool==='pencil'){x.globalAlpha=.65;x.lineWidth=Math.max(1,width*.7)}if(tool==='marker')x.globalAlpha=.75;if(tool==='highlighter'){x.globalAlpha=.25;x.lineWidth=width*4}}}}
+function ctxOf(s){return canvasOf(s).getContext('2d')}
+function pointerMove(e){if(!drawing)return;let s=e.currentTarget.closest('.sheet'),p=pos(e,s),x=ctxOf(s);if(tool==='lasso'){lassoPoints.push(p);showLasso(s);return}if(['line','rectangle','circle','triangle'].includes(tool)){return}x.lineTo(p.x,p.y);x.stroke()}
+function pointerUp(e){
+  if(!drawing)return;
+  drawing=false;
+  let s=e.currentTarget.closest('.sheet'),p=pos(e,s),x=ctxOf(s);
+  if(['line','rectangle','circle','triangle'].includes(tool)){style(x);drawShape(x,start,p,tool)}
+  if(tool==='lasso'){
+    if(lassoPoints.length>=3){
+      const points=lassoPoints.slice();
+      if(Math.hypot(points[0].x-points[points.length-1].x,points[0].y-points[points.length-1].y)>2)points.push(points[0]);
+      lassoPoints=points;showLasso(s);
+      $('dialogTitle').textContent='Confirm lasso erase';
+      $('dialogText').textContent='Erase only the drawing pixels inside the dotted boundary?';
+      showDialog(()=>{
+        const ok=erasePolygon(s,points);
+        clearOverlay(s);
+        if(ok)say('Only drawing pixels inside the lasso were erased.');
+        else{undoStack.pop();say('Could not erase that selection. Please try again.');}
+      },()=>{
+        clearOverlay(s);
+        if(undoStack.length)undoStack.pop();
+        say('Lasso erase cancelled. Nothing was changed.');
+      });
+    }else{
+      clearOverlay(s);
+      if(undoStack.length)undoStack.pop();
+      say('Draw a larger closed lasso boundary.');
+    }
+    lassoPoints=[];
+  }
+  x.globalAlpha=1;x.globalCompositeOperation='source-over';x.setLineDash([]);
+}
+function attachCanvas(s){fit(s);let c=canvasOf(s);c.addEventListener('pointerdown',pointerDown);c.addEventListener('pointermove',pointerMove);c.addEventListener('pointerup',pointerUp);c.addEventListener('pointercancel',pointerUp)}
+function updatePages(){$('pageCount').textContent='Pages: '+sheets().length}
+function addPage(){let n=document.createElement('div');n.className='sheet';n.dataset.page=String(Math.max(...sheets().map(s=>+s.dataset.page))+1);n.innerHTML='<canvas class="board"></canvas><canvas class="overlay"></canvas>';workspace.append(n);attachCanvas(n);updatePages();n.scrollIntoView({behavior:'smooth'});say('New page added.')}
+let copiedObject=null;
+function clearObjectSelection(){document.querySelectorAll('.object').forEach(o=>{o.classList.remove('selected');o.querySelectorAll('.oh,.rotate-handle').forEach(h=>h.remove())})}
+function selectObject(el){el.addEventListener('click',e=>{if(e.shiftKey)return;if(e.target.classList.contains('oh')||e.target.classList.contains('rotate-handle'))return;clearObjectSelection();el.classList.add('selected');addObjectHandles(el)});}
+function addObjectHandles(el){el.querySelectorAll('.oh,.rotate-handle').forEach(h=>h.remove());['nw','n','ne','e','se','s','sw','w'].forEach(pos=>{let h=document.createElement('span');h.className='oh '+pos;h.dataset.handle=pos;h.contentEditable='false';el.append(h)});let rot=document.createElement('span');rot.className='rotate-handle';rot.title='Drag to rotate';rot.contentEditable='false';el.append(rot)}
+function addTextObject(s,text,x,y){let d=document.createElement('div');d.className='object';d.dataset.kind='text';d.contentEditable='true';d.textContent=text;d.style.left=x+'px';d.style.top=y+'px';d.style.color=colour;d.style.fontSize=Math.max(14,width*5)+'px';makeMovable(d);selectObject(d);s.append(d);clearObjectSelection();d.classList.add('selected');addObjectHandles(d);say('Text added. Select it to move, resize or rotate.')}
+function makeMovable(el){let action=null,origin=null,initial=null;el.addEventListener('pointerdown',e=>{if(e.shiftKey)return;if(el.dataset.locked==='true'){say('This object is locked. Unlock it first.');return}let h=e.target.closest('.oh'),rh=e.target.closest('.rotate-handle');if(h||rh){e.preventDefault();e.stopPropagation();clearObjectSelection();el.classList.add('selected');addObjectHandles(el);let r=el.getBoundingClientRect();snapshot(el.closest('.sheet'));action=rh?'rotate':'resize';origin={x:e.clientX,y:e.clientY,cx:r.left+r.width/2,cy:r.top+r.height/2};initial={w:r.width,h:r.height,left:parseFloat(el.style.left)||0,top:parseFloat(el.style.top)||0,angle:parseFloat(el.dataset.rotation)||0,handle:h?.dataset.handle||'se'};el.setPointerCapture(e.pointerId);return}if(e.target.closest('img')||(!el.isContentEditable&&e.target===el)||e.target===el){if(el.isContentEditable&&e.target===el){return}clearObjectSelection();el.classList.add('selected');addObjectHandles(el);snapshot(el.closest('.sheet'));action='move';origin={x:e.clientX,y:e.clientY};initial={left:parseFloat(el.style.left)||0,top:parseFloat(el.style.top)||0,groupMembers:el.dataset.group?[...el.parentElement.querySelectorAll('.object')].filter(o=>o.dataset.group===el.dataset.group).map(o=>({el:o,left:parseFloat(o.style.left)||0,top:parseFloat(o.style.top)||0})):[]};el.setPointerCapture(e.pointerId)}});el.addEventListener('pointermove',e=>{if(!action||!el.hasPointerCapture(e.pointerId))return;let dx=e.clientX-origin.x,dy=e.clientY-origin.y;if(action==='move'){el.style.left=(initial.left+dx)+'px';el.style.top=(initial.top+dy)+'px';initial.groupMembers.forEach(m=>{m.el.style.left=(m.left+dx)+'px';m.el.style.top=(m.top+dy)+'px'})}else if(action==='resize'){let h=initial.handle,w=initial.w,ht=initial.h,l=initial.left,t=initial.top;if(h.includes('e'))w=Math.max(40,initial.w+dx);if(h.includes('s'))ht=Math.max(25,initial.h+dy);if(h.includes('w')){w=Math.max(40,initial.w-dx);l=initial.left+initial.w-w}if(h.includes('n')){ht=Math.max(25,initial.h-dy);t=initial.top+initial.h-ht}el.style.width=w+'px';el.style.height=ht+'px';el.style.left=l+'px';el.style.top=t+'px';el.style.maxWidth='none';let im=el.querySelector('img');if(im){im.style.maxWidth='none';im.style.width='100%';im.style.height='100%';im.style.objectFit='contain'}}else if(action==='rotate'){let a=Math.atan2(e.clientY-origin.cy,e.clientX-origin.cx)*180/Math.PI;el.dataset.rotation=String(initial.angle+a);el.style.transform='rotate('+el.dataset.rotation+'deg)'}});let stop=()=>{action=null};el.addEventListener('pointerup',stop);el.addEventListener('pointercancel',stop)}
+function cloneSelected(offset=18){let o=document.querySelector('.object.selected');if(!o)return null;let c=o.cloneNode(true);c.querySelectorAll('.oh,.rotate-handle').forEach(h=>h.remove());c.classList.remove('selected');c.style.left=((parseFloat(o.style.left)||0)+offset)+'px';c.style.top=((parseFloat(o.style.top)||0)+offset)+'px';makeMovable(c);selectObject(c);o.parentElement.append(c);clearObjectSelection();c.classList.add('selected');addObjectHandles(c);return c}
+function selectAt(s,p){let hit=null;[...s.querySelectorAll('.object')].reverse().forEach(o=>{let r=o.getBoundingClientRect(),sr=s.getBoundingClientRect();if(p.x>=r.left-sr.left&&p.x<=r.right-sr.left&&p.y>=r.top-sr.top&&p.y<=r.bottom-sr.top)hit=o});clearObjectSelection();if(hit){hit.classList.add('selected');addObjectHandles(hit);say('Object selected. Use the round handles to resize and the top handle to rotate.')}else say('No editable object found.')}
+function showDialog(fn,cancelFn){$('modal').style.display='flex';$('confirmYes').onclick=()=>{$('modal').style.display='none';fn()};$('confirmNo').onclick=()=>{$('modal').style.display='none';if(cancelFn)cancelFn()}}
+$('addPage').onclick=addPage;$('undo').onclick=undo;$('redo').onclick=redo;
+$('clearPage').onclick=()=>showDialog(()=>{snapshot();let s=activeSheet();ctxOf(s).clearRect(0,0,canvasOf(s).width,canvasOf(s).height);s.querySelectorAll('.object').forEach(o=>o.remove());say('Page cleared.')});
+$('deleteSelected').onclick=()=>{let o=document.querySelector('.object.selected');if(o){snapshot();o.remove();say('Selected object deleted.')}else say('Select a text or picture object first.')};
+$('copyObject').onclick=()=>{let o=document.querySelector('.object.selected');if(!o)return say('Select an object first.');copiedObject={kind:o.dataset.kind,text:o.childNodes[0]?.textContent||o.innerText,src:o.querySelector('img')?.src||'',left:o.style.left,top:o.style.top,color:o.style.color,fontSize:o.style.fontSize,width:o.style.width,height:o.style.height,rotation:o.dataset.rotation||'0'};say('Object copied.');};
+$('pasteObject').onclick=()=>{if(!copiedObject)return say('Copy an object first.');snapshot();let o=copiedObject,s=activeSheet(),el=document.createElement('div');el.className='object';el.dataset.kind=o.kind;el.style.left=((parseFloat(o.left)||20)+20)+'px';el.style.top=((parseFloat(o.top)||20)+20)+'px';el.style.color=o.color;el.style.fontSize=o.fontSize;el.style.width=o.width;el.style.height=o.height;el.dataset.rotation=o.rotation||'0';el.dataset.group=o.group||'';el.dataset.locked=o.locked||'false';el.style.transform='rotate('+el.dataset.rotation+'deg)';if(o.kind==='image'){let im=document.createElement('img');im.src=o.src;el.append(im)}else{el.contentEditable='true';el.textContent=o.text}makeMovable(el);selectObject(el);s.append(el);clearObjectSelection();el.classList.add('selected');addObjectHandles(el);say('Object pasted.');};
+$('duplicateObject').onclick=()=>{let o=document.querySelector('.object.selected');if(!o)return say('Select an object first.');snapshot();cloneSelected();say('Object duplicated.');};
+$('rotateObject').onclick=()=>{let o=document.querySelector('.object.selected');if(!o)return say('Select an object first.');snapshot();let a=(parseFloat(o.dataset.rotation)||0)+15;o.dataset.rotation=a;o.style.transform='rotate('+a+'deg)';say('Object rotated 15 degrees.');};
+$('frontObject').onclick=()=>{let o=document.querySelector('.object.selected');if(!o)return say('Select an object first.');snapshot();o.style.zIndex=String((Math.max(3,...[...o.parentElement.querySelectorAll('.object')].map(x=>parseInt(x.style.zIndex)||3))+1));say('Object brought to front.');};
+$('backObject').onclick=()=>{let o=document.querySelector('.object.selected');if(!o)return say('Select an object first.');snapshot();o.style.zIndex='3';say('Object sent to back.');};
+$('addText').onclick=()=>{snapshot();addTextObject(activeSheet(),'Type your lesson note here',25,35)};
+$('addImage').onclick=()=>$('imageInput').click();
+$('imageInput').onchange=e=>{let f=e.target.files[0];if(!f)return;snapshot();let s=activeSheet(),d=document.createElement('div');d.className='object';d.dataset.kind='image';let im=document.createElement('img');im.src=URL.createObjectURL(f);d.append(im);d.style.left='35px';d.style.top='45px';makeMovable(d);selectObject(d);s.append(d);clearObjectSelection();d.classList.add('selected');addObjectHandles(d);say('Picture inserted. Select handles to resize or rotate.');e.target.value=''};
+$('pageBg').onclick=()=>{let s=activeSheet(),opts=['plain','lined','graph','dark'],i=opts.findIndex(v=>s.classList.contains(v));snapshot();s.classList.remove(...opts);let next=opts[(i+1)%opts.length];if(next!=='plain')s.classList.add(next);$('pageBg').textContent='Page: '+next};
+function saveLesson(){let data={name:$('lessonName').value,pages:sheets().map(capture)};try{localStorage.setItem('smartclassroom_v3',JSON.stringify(data));say('Lesson saved on this device.')}catch(err){say('Save failed: device storage may be full.')}}
+function loadLesson(){let raw=localStorage.getItem('smartclassroom_v3')||localStorage.getItem('smartclassroom_v2');if(!raw){say('No saved lesson found on this device.');return}try{let data=JSON.parse(raw);workspace.innerHTML='';$('lessonName').value=data.name||'My Lesson';(data.pages||[]).forEach((pg,i)=>{let s=document.createElement('div');s.className='sheet';s.dataset.page=pg.page||String(i+1);s.innerHTML='<canvas class="board"></canvas><canvas class="overlay"></canvas>';workspace.append(s);attachCanvas(s);applyStateToSheet(s,pg)});if(!sheets().length)addPage();updatePages();say('Saved lesson opened.')}catch(e){say('Could not open saved lesson. The saved data may be damaged.')}}
+function applyStateToSheet(s,state){s.classList.remove('lined','graph','dark');if(state.bg&&state.bg!=='plain')s.classList.add(state.bg);let im=new Image();im.onload=()=>{let c=canvasOf(s),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width/devicePixelRatio,c.height/devicePixelRatio)};im.src=state.canvas||'';(state.objects||[]).forEach(o=>{let el=document.createElement('div');el.className='object';el.dataset.kind=o.kind||'text';el.style.left=o.left||'20px';el.style.top=o.top||'20px';el.style.color=o.color||colour;el.style.fontSize=o.fontSize||'18px';el.style.width=o.width||'';el.style.height=o.height||'';el.dataset.rotation=o.rotation||'0';el.dataset.group=o.group||'';el.dataset.locked=o.locked||'false';el.style.transform='rotate('+el.dataset.rotation+'deg)';if(o.kind==='image'){let im=document.createElement('img');im.src=o.src;el.append(im)}else{el.contentEditable='true';el.textContent=o.text||''}makeMovable(el);selectObject(el);s.append(el)})}
+$('saveBtn').onclick=saveLesson;$('loadBtn').onclick=()=>showDialog(loadLesson);
+async function startRecording(){try{if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){say('Audio recording is not supported in this WebView.');return}let stream=await navigator.mediaDevices.getUserMedia({audio:true});audioChunks=[];mediaRecorder=new MediaRecorder(stream);mediaRecorder.ondataavailable=e=>{if(e.data.size)audioChunks.push(e.data)};mediaRecorder.onstop=()=>{lastAudio=new Blob(audioChunks,{type:mediaRecorder.mimeType||'audio/webm'});stream.getTracks().forEach(t=>t.stop());say('Recording ready. Tap Play. (Not yet saved with the lesson.)')};mediaRecorder.start();say('Recording voice explanation…')}catch(e){say('Microphone permission denied or unavailable.')}}
+$('record').onclick=startRecording;$('stopRecord').onclick=()=>{if(mediaRecorder&&mediaRecorder.state==='recording')mediaRecorder.stop();else say('No active recording.')};
+$('playRecord').onclick=()=>{if(lastAudio){let a=new Audio(URL.createObjectURL(lastAudio));a.play()}else say('Record an explanation first.')};
+$('speak').onclick=()=>{let t=[...activeSheet().querySelectorAll('.object')].map(o=>o.innerText).join('. ');if(!t)return say('Add some text first.');if('speechSynthesis'in window){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(t))}else say('Text-to-speech is not supported here.')};
+
+$('learningHubBtn').onclick=()=>{$('learningHub').classList.remove('hidden')};
+$('closeHub').onclick=()=>{$('learningHub').classList.add('hidden')};
+$('aiAssistantBtn').onclick=()=>{$('aiPanel').classList.remove('hidden')};
+$('closeAI').onclick=()=>{$('aiPanel').classList.add('hidden')};
+$('openChatGPT').onclick=()=>{window.open('https://chatgpt.com/','_blank','noopener');say('Opening ChatGPT website. Internet access is required.')};
+
+// Extended classroom tools: groups, locks, measurement aids, activities and presentation.
+let groupCounter=1;
+function selectedObjects(){return [...document.querySelectorAll('.object.selected')];}
+function makeExtraDialog(title,html,onReady){let old=document.querySelector('.extra-dialog');if(old)old.remove();let box=document.createElement('div');box.className='extra-dialog';box.innerHTML='<div class="extra-card"><div style="display:flex;justify-content:space-between;align-items:center"><h3>'+title+'</h3><button type="button" data-close>✕</button></div>'+html+'</div>';document.body.append(box);box.querySelector('[data-close]').onclick=()=>box.remove();if(onReady)onReady(box);return box;}
+$('groupObjects').onclick=()=>{let a=selectedObjects();if(a.length<2)return say('Select at least two objects. Hold Shift while selecting additional objects.');snapshot(a[0].closest('.sheet'));let id='g'+(groupCounter++);a.forEach(o=>o.dataset.group=id);say(a.length+' objects grouped. Drag one member to move the group.');};
+$('ungroupObjects').onclick=()=>{let a=selectedObjects();if(!a.length)return say('Select a grouped object first.');let ids=new Set(a.map(o=>o.dataset.group).filter(Boolean));if(!ids.size)return say('The selected object is not grouped.');snapshot(a[0].closest('.sheet'));document.querySelectorAll('.object').forEach(o=>{if(ids.has(o.dataset.group))o.dataset.group=''});say('Group separated.');};
+$('lockObject').onclick=()=>{let a=selectedObjects();if(!a.length)return say('Select an object first.');snapshot(a[0].closest('.sheet'));let lock=a.some(o=>o.dataset.locked!=='true');a.forEach(o=>{o.dataset.locked=String(lock);o.classList.toggle('locked',lock)});say(lock?'Selected objects locked.':'Selected objects unlocked.');};
+// Shift-tap selects more than one object; ordinary tap selects one.
+document.addEventListener('pointerdown',e=>{let o=e.target.closest('.object');if(!o||!e.shiftKey)return;e.preventDefault();o.classList.toggle('selected');if(o.classList.contains('selected'))addObjectHandles(o);else o.querySelectorAll('.oh,.rotate-handle').forEach(h=>h.remove());say(selectedObjects().length+' objects selected.');},true);
+function addMeasure(type){let s=activeSheet(),el=document.createElement('div');el.className='measure-tool '+(type==='ruler'?'ruler-tool':'protractor-tool');el.textContent=type==='ruler'?'0     1     2     3     4     5     6     7     8     9     10 cm':'0°       30°       60°       90°       120°       150°       180°';el.dataset.measure=type;s.append(el);let moving=false,ox=0,oy=0,l=35,t=100;el.addEventListener('pointerdown',e=>{moving=true;ox=e.clientX;oy=e.clientY;l=parseFloat(el.style.left)||35;t=parseFloat(el.style.top)||100;el.setPointerCapture(e.pointerId)});el.addEventListener('pointermove',e=>{if(!moving)return;el.style.left=(l+e.clientX-ox)+'px';el.style.top=(t+e.clientY-oy)+'px'});el.addEventListener('pointerup',()=>moving=false);el.addEventListener('dblclick',()=>{el.remove();say(type+' removed.');});el.style.left='35px';el.style.top='100px';say(type+' added. Drag to move; double-tap to remove.');}
+$('rulerTool').onclick=()=>addMeasure('ruler');$('protractorTool').onclick=()=>addMeasure('protractor');
+$('quizTool').onclick=()=>{let box=makeExtraDialog('Quick classroom quiz','<label>Question<br><input id="qQuestion" style="width:100%" placeholder="Enter a question"></label><p>Options</p><input id="qA" style="width:100%" placeholder="Option A"><br><input id="qB" style="width:100%" placeholder="Option B"><br><input id="qC" style="width:100%" placeholder="Option C"><br><label>Correct answer <select id="qCorrect"><option value="A">A</option><option value="B">B</option><option value="C">C</option></select></label><p><button class="active" id="qStart">Start quiz</button></p><div id="qFeedback"></div>');box.querySelector('#qStart').onclick=()=>{let q=box.querySelector('#qQuestion').value,opts=['A','B','C'].map(k=>box.querySelector('#q'+k).value),correct=box.querySelector('#qCorrect').value;if(!q.trim()||opts.some(x=>!x.trim()))return box.querySelector('#qFeedback').textContent='Please enter a question and all three options.';box.querySelector('#qFeedback').innerHTML='<strong>'+q.replace(/</g,'&lt;')+'</strong><br>'+opts.map((v,i)=>'<button data-answer="'+['A','B','C'][i]+'">'+['A','B','C'][i]+'. '+v.replace(/</g,'&lt;')+'</button>').join('');box.querySelectorAll('[data-answer]').forEach(b=>b.onclick=()=>{box.querySelector('#qFeedback').insertAdjacentHTML('beforeend','<p><strong>'+(b.dataset.answer===correct?'Correct!':'Not quite. Correct answer: '+correct)+'</strong></p>')});};};
+$('physicsTool').onclick=()=>{let box=makeExtraDialog('Projectile motion laboratory','<p>Explore an ideal projectile (air resistance ignored).</p><label>Initial speed (m/s) <input id="pSpeed" type="number" value="20" min="1" max="100"></label><br><label>Launch angle (degrees) <input id="pAngle" type="number" value="45" min="1" max="89"></label><br><button class="active" id="pRun">Calculate and show path</button><div id="pResults"></div><canvas id="pCanvas" width="340" height="190"></canvas>');box.querySelector('#pRun').onclick=()=>{let v=Math.max(1,+box.querySelector('#pSpeed').value),deg=Math.max(1,Math.min(89,+box.querySelector('#pAngle').value)),a=deg*Math.PI/180,g=9.81,vx=v*Math.cos(a),vy=v*Math.sin(a),time=2*vy/g,range=vx*time,height=vy*vy/(2*g),c=box.querySelector('#pCanvas'),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);x.strokeStyle='#2864c5';x.lineWidth=2;x.beginPath();for(let i=0;i<=100;i++){let t=time*i/100,px=12+(vx*t/range)*310,py=170-((vy*t-.5*g*t*t)/height)*145;i?x.lineTo(px,py):x.moveTo(px,py)}x.stroke();x.fillStyle='#172033';x.font='12px Arial';x.fillText('Launch',10,185);box.querySelector('#pResults').innerHTML='<p>Time of flight: <b>'+time.toFixed(2)+' s</b><br>Horizontal range: <b>'+range.toFixed(2)+' m</b><br>Maximum height: <b>'+height.toFixed(2)+' m</b></p>';};};
+$('pageManager').onclick=()=>{let pages=sheets();let html='<p>Choose an action for the current page.</p><button id="dupPage">Duplicate current page</button><button id="delPage">Delete current page</button><button id="upPage">Move page up</button><button id="downPage">Move page down</button>';let box=makeExtraDialog('Page manager',html,b=>{b.querySelector('#dupPage').onclick=()=>{let s=activeSheet(),state=capture(s),n=document.createElement('div');n.className='sheet';n.dataset.page=String(Math.max(0,...sheets().map(x=>+x.dataset.page))+1);n.innerHTML='<canvas class="board"></canvas><canvas class="overlay"></canvas>';s.after(n);attachCanvas(n);applyStateToSheet(n,state);updatePages();b.remove();say('Page duplicated.');};b.querySelector('#delPage').onclick=()=>{if(sheets().length<2)return say('At least one page must remain.');let s=activeSheet();showDialog(()=>{s.remove();updatePages();b.remove();say('Page deleted.');});};b.querySelector('#upPage').onclick=()=>{let s=activeSheet(),prev=s.previousElementSibling;if(prev){workspace.insertBefore(s,prev);say('Page moved up.')}else say('This is already the first page.');};b.querySelector('#downPage').onclick=()=>{let s=activeSheet(),next=s.nextElementSibling;if(next){workspace.insertBefore(next,s);say('Page moved down.')}else say('This is already the last page.');};});};
+$('exportPage').onclick=async()=>{let s=activeSheet(),c=document.createElement('canvas'),base=canvasOf(s);c.width=base.width;c.height=base.height;let x=c.getContext('2d');x.fillStyle=getComputedStyle(s).backgroundColor||'#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(base,0,0);let scale=devicePixelRatio||1;for(let o of s.querySelectorAll('.object')){let left=(parseFloat(o.style.left)||0)*scale,top=(parseFloat(o.style.top)||0)*scale;x.save();x.translate(left,top);x.rotate((parseFloat(o.dataset.rotation)||0)*Math.PI/180);if(o.dataset.kind==='image'){let im=o.querySelector('img');if(im&&im.complete)x.drawImage(im,0,0,o.offsetWidth*scale,o.offsetHeight*scale)}else{x.fillStyle=o.style.color||'#172033';x.font=(parseFloat(o.style.fontSize)||18)*scale+'px Arial';x.fillText(o.innerText,0,(parseFloat(o.style.fontSize)||18)*scale)}x.restore()}let a=document.createElement('a');a.download='Smart-Classroom-Page-'+s.dataset.page+'.png';a.href=c.toDataURL('image/png');a.click();say('Page image exported.');};
+$('presentMode').onclick=()=>{document.body.classList.add('present');say('Presentation mode. Press Escape to exit.');if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});};document.addEventListener('keydown',e=>{if(e.key==='Escape'){document.body.classList.remove('present');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();saveLesson()}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo()}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo()}});
+$('themeToggle').onclick=()=>{document.body.classList.toggle('night');let on=document.body.classList.contains('night');document.documentElement.style.setProperty('--bg',on?'#121a27':'#eef2f8');document.documentElement.style.setProperty('--ink',on?'#eef3fb':'#172033');$('themeToggle').textContent=on?'☀️ Light mode':'🌙 Dark mode';say(on?'Dark workspace enabled.':'Light workspace enabled.');};
+
+sheets().forEach(attachCanvas);updatePages();
+})();
+</script>
+</body>
+</html>

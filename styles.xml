@@ -1,0 +1,22 @@
+<resources>
+
+    <style name="AppTheme"
+        parent="android:style/Theme.Material.Light.NoActionBar">
+
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#2457C5</item>
+        <item name="android:windowLightStatusBar">true</item>
+
+    </style>
+
+    <style name="SplashTheme"
+        parent="android:style/Theme.Material.Light.NoActionBar">
+
+        <item name="android:windowBackground">@drawable/splash_screen</item>
+        <item name="android:statusBarColor">#173B78</item>
+        <item name="android:navigationBarColor">#173B78</item>
+        <item name="android:windowLightStatusBar">false</item>
+
+    </style>
+
+</resources>
